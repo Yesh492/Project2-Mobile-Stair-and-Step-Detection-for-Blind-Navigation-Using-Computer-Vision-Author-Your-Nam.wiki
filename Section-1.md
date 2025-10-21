@@ -22,7 +22,7 @@ Input image : Stairs Up from mobile camera perspective
 
 Input Image: Mobile Camera Perspective of a Staircase
 
-<img width="1024" height="1024" alt="image" src="https://github.com/user-attachments/assets/342f0438-dcec-4f56-b122-5da7ea60cd49" />
+<img width="403" height="468" alt="image" src="https://github.com/user-attachments/assets/72b83913-adaf-4601-a4ab-17b1f5f17880" />
 
 ## Section 1.2: OUTPUT
 
