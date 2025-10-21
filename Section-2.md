@@ -1,11 +1,25 @@
-## Section 2: Development Platform and Target AVD and Device
+## Section 2: Development Platform and Target Device
 
-The application will be developed for the Android operating system to maximize accessibility on common mobile hardware.
+Development Environment
 
-* Development Platform: Android Studio
-* Programming Language: Kotlin
-* Target API & Android Version: Target API 34 (Android 14) to leverage modern accessibility and camera APIs; Minimum API 29.
-* Computer Vision Libraries:
-> * TensorFlow Lite (TFLite): For highly-optimized, on-device inference of the detection and classification model.
-> * OpenCV for Android: Used for pre-processing (normalization) and the classical post-processing steps (Canny Edge Detection, Hough Line Transform).
-> * Target Device: A Google Pixel 6 (or equivalent device with a dedicated Neural Processing Unit (NPU)) will be used for testing to ensure the model achieves the required real-time performance (targeting $>15$ FPS).
+* IDE: Android Studio.
+
+* Programming Languages: Kotlin (primary) for concurrent logic.
+
+* Target SDK: API 33 (Android 13).
+
+* Minimum SDK: API 26 (Android 8.0 Oreo).
+
+Frameworks and Libraries
+
+* Deep Learning: TensorFlow Lite (TFLite) for on-device inference.
+
+* Vision Libraries: OpenCV for Android for low-level image pre-processing and geometric calculations (e.g., line fitting).
+
+* Camera: CameraX for reliable camera stream management.
+
+Target Testing Devices
+
+* Primary Device: A mid-to-high-range Android device with a dedicated NPU/GPU for accelerated TFLite inference (e.g., Google Pixel or high-end Samsung Galaxy).
+
+* AVD: Pixel 6 Pro, API Level 33.
