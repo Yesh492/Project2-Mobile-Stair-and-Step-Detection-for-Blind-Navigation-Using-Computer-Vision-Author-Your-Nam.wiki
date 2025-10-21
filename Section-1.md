@@ -1,39 +1,23 @@
 # Section 1: GOAL STATEMENT
 ***
 
-The primary goal of this project is to develop a real-time, robust Android application that accurately detects and localizes staircases and individual steps in a user’s path. This system is specifically designed to provide critical, non-visual navigational assistance to blind and low-vision individuals, addressing the high-risk hazard posed by stairs. The core technical challenge is achieving high-speed, accurate detection under varying real-world conditions (shadows, clutter, poor perspective) on a standard mobile device. The solution will integrate a lightweight TensorFlow Lite CNN model (for detection and classification) with a classical computer vision geometry module (for precise step localization) to deliver actionable, directional haptic and audio guidance.
+Blind and low-vision individuals face a critically high risk when encountering stairs and steps. This project delivers an advanced safety system by enabling the user's mobile device to act as an immediate, precise non-visual hazard detector.
+
+The goal is to develop and implement a complete end-to-end Mobile Vision System on the Android platform that reliably detects and localizes staircases (up and down). Crucially, it will also accurately estimate the distance to the first step and provide real-time lateral guidance to keep the user centered on the staircase. This system utilizes a custom-trained Deep Learning Network via TensorFlow Lite (TFLite) to provide timely, actionable safety alerts through audio and haptic feedback, significantly enhancing independent mobility and fall prevention.
 
 ## Section 1.1 INPUT
-The system processes multiple layers of input, transforming raw camera data into localized geometric information.<br>
-| Input Type                              | Detail                                                                                                                                                                       | Conditions and Constraints                                                                                          |   |   |
-|-----------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|---|---|
-| a. Primary Input                        | Live video stream from the rear-facing RGB camera, capturing frames continuously.                                                                                            | Must operate in moderate to well-lit conditions. Detection is optimized for stairs within a range of 1 to 3 meters. |   |   |
-| b. Intermediate Input: TFLite Frame     | Raw frame is resized (e.g., 224×224 or 320×320) and normalized for input into the TensorFlow Lite detection model.                                                           | System must handle common issues like minor shadows and glare without failure.                                      |   |   |
-| c. Intermediate Input: CNN Bounding Box | Output from the Deep Learning Model: A bounding box (x,y,w,h) and classification score (e.g., 95% Stairs-Up). This defines the Region of Interest (ROI) for the next module. | The user is expected to hold the phone relatively stable and forward-facing.                                        |   |   |
-| d. Intermediate Input: ROI/Edge Map     | The cropped ROI is processed using a Canny Edge Detector to isolate line segments, which are input into the geometry analysis.                                               | Input images must not be entirely obscured by objects or blur.                                                      |   |   |
+The system's input is a real-time video stream from the mobile device's RGB Camera.Operating Conditions and ConstraintsTarget Scenarios: Detection of straight, standard staircases (indoor and outdoor), including escalators.Speed: Must maintain a minimum inference rate of 15 Frames Per Second (FPS) for continuous, safe guidance.Robustness: Must demonstrate stability against minor camera movement, varying textures, and typical indoor/outdoor lighting conditions (shadows, reflections).Camera Pose: Phone is held at a natural walking position (waist/chest level, angled forward $\approx 10^{\circ}$ to $30^{\circ}$).Input Pre-processing: Frames are scaled, cropped, and normalized to the specific dimensions required by the TFLite model (e.g., $320 \times 320$ pixels).
 
-Typical input images (Conceptual) <br>
+Input image : Stairs Up from mobile camera perspective
 
-1. Image of a simple indoor staircase (high contrast).
+<img width="1024" height="1024" alt="image" src="https://github.com/user-attachments/assets/9db874c4-57c1-486e-bedc-b1fbae83709c" />
 
-<img width="468" height="303" alt="image" src="https://github.com/user-attachments/assets/a8656d7d-f086-4f79-85e4-5e3015d605bc" />
+Input Image: Mobile Camera Perspective of a Staircase
 
-2.	Image of an outdoor concrete staircase with shadows
+<img width="1024" height="1024" alt="image" src="https://github.com/user-attachments/assets/342f0438-dcec-4f56-b122-5da7ea60cd49" />
 
-<img width="468" height="270" alt="image" src="https://github.com/user-attachments/assets/6bafd1ca-6a0c-4c5a-b99d-c13abffbb387" />
+## Section 1.2: OUTPUT
 
-3. Image of stairs with partial occlusion
-
-<img width="468" height="295" alt="image" src="https://github.com/user-attachments/assets/623d58be-d9e0-4147-a44c-284dadd04b77" />
-
-
-## Section 1.2 OUTPUT
-The application provides real-time, multi-modal, non-visual feedback driven by precise localization data.
-
-| Output Type                              | Detail                                                                                                                                        | Purpose                                                                                                                       |   |   |
-|------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|---|---|
-| a. Audio Output (TTS)                    | Standard TextToSpeech announces detection, classification ("Stairs Up Detected"), and proximity ("2 meters").                                 | Provides clear, hands-free verbal confirmation of the hazard.                                                                 |   |   |
-| b. Haptic Output (Directional Vibration) | Uses the Android Vibrator API to provide directional feedback. Vibration is based on the calculated center point and angle of the first step. | Guides the user to shift left or right to align their path with the center of the steps. Proximity modulates pulse frequency. |   |   |
-| c. Visual Output (Debugging)             | Optional bounding box, localized step line, and center point overlay on the camera feed.                                                      | Used by testers/developers to verify the algorithm's accuracy and latency in real-time.                                       |   |   |
-|                                          |                                                                                                                                               |                                                                                                                               |   |   |
+The application delivers safety-critical information through dual accessible output modes, now including enhanced precision for distance and guidance:
+1. Text-to-Speech (Audio Output)Engine: Android native TextToSpeech (TTS) service.Alerts: Vocalized alerts prioritized by proximity, including enhanced distance reporting:Initial Warning ($\approx 3$m): Announce type and precise distance to the first step: "Stairs down detected, first step at 3.2 meters."Guidance Cues: "Move left," or "Move right," for lateral correction.All-Clear: "Path clear of steps."Customization: User can adjust speech rate and volume.2. Haptic Feedback (Vibration)Engine: Device's Vibrator service.Function: Triggers a unique, escalating vibration pattern only when the user is within critical proximity ($\le 1$m) of the first step.Lateral Guidance Haptics: Distinct vibration patterns (e.g., stronger on the left/right side of the phone) to indicate deviation from the center.3. Visual Display (for Testing/Low-Vision)A bounding box and high-contrast text overlay on the camera feed showing the class (Stairs Up/Down), confidence score, and estimated distance to the first step.A visual line or dot indicating the calculated center path.
 
