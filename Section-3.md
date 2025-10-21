@@ -1,38 +1,77 @@
 ## Section 3: ALGORITHMS
 
-The system employs a high-performance two-stage vision pipeline: fast detection via Deep Learning followed by precise localization via Classical Computer Vision.
+The system requires custom training, asynchronous processing, and advanced geometric analysis for real-time, precise guidance.
 
 ## Section 3.1: OVERVIEW
-1. Image Acquisition and Pre-processing: Capture and normalize the camera frame.
-2. Stair Detection and Classification (Deep Learning): Identify the bounding box and general direction (Up/Down).
 
-3. Step Localization and Geometry Extraction (Classical CV): Pinpoint the exact center and angle of the first step.
+Camera Input  
+      │  
+      ▼  
+Frame Capture  
+      │  
+      ▼  
+Pre-processing  
+      │  
+      ▼  
+TFLite Inference  
+      │  
+      ▼  
+Post-processing / Geometric Analysis  
+      │  
+      ▼  
+Feedback Generation
 
-4. Feedback Generation: Translate localization data into actionable audio and haptic outputs.
+## Section 3.2: Custom Deep Learning Model (Recognition Layer)
 
-## Section 3.2: Stair Detection and Classification (Deep Learning)
+Requirement Compliance: The network will be fine-tuned/retrained
 
-* Approach: We will utilize a lightweight YOLOv8n-based model (or a similar MobileNet SSD variant). This model is selected for its high speed and small footprint, which is crucial for real-time mobile deployment.
+* Architecture: A lightweight MobileNetV2-SSD or a highly optimized YOLOv8-Nano architecture, tailored for accurate object detection and potentially instance segmentation if available, for more precise step boundary detection.
 
-* Implementation: The trained model will be converted into a TensorFlow Lite (.tflite) format for on-device inference. The model will be trained on a diverse dataset to output two results:
-> 1. A Bounding Box around the staircase.
-> 2. A Classification of the stair type ("Stairs-Up" or "Stairs-Down").
+* Training & Customization:
 
-* References: Vision-based staircase recognition for the visually impaired using deep learning.
+>* Classes: Trained to output two bounding box classes: Stairs_Up and Stairs_Down.
+>* Enhanced Feature Learning: The training data and loss functions will emphasize learning the edges and lines that define individual steps, especially the first step, for more accurate geometric analysis
+>* Fine-Tuning: The model will be fine-tuned using a dedicated dataset of stair images.
 
-## Section 3.3: Step Localization and Geometry Extraction (Classical CV)
+* Deployment
 
-* Input: The cropped image area defined by the bounding box from Section 3.2.
-* Techniques:
-> 1. Canny Edge Detection: Applied to the ROI to sharply isolate potential step edges.
-> 2. Hough Line Transform: Used to detect prominent straight lines (the stair treads and risers) from the edge map.
-> 3. Geometric Analysis: The algorithm identifies the lowest (closest) horizontal line segment corresponding to the first visible step. It then calculates the pixel center coordinates ($X_c, Y_c$) and the horizontal angle ($\theta$) of this line.
+>* Model converted to the TensorFlow Lite (.tflite) format with INT8 Post-Training Quantization.
+>* Inference is executed on a dedicated background thread using the TFLite Android API (satisfying Asynchronous calling).
 
-* Result: Precise geometric data ($X_c, Y_c, \theta$) that is essential for generating directional Haptic feedback.
-*References: Vision-based detection of staircases.
+## Section 3.3: Post-Processing and Enhanced Geometric Analysis
 
-## Section 3.4: Reporting Results and Directional Feedback Generation
+This module is significantly enhanced to provide precise distance and lateral guidance.
 
-* Proximity Estimation: The vertical position of the first step's $Y_c$ coordinate is inversely proportional to the real-world distance. This is used to modulate the frequency or strength of the vibration (faster/stronger = closer).
+1. Detection of First Step:
 
-* Directional Guidance: The horizontal $X_c$ coordinate is compared against the image center. If $X_c$ is far left of center, the application triggers a vibration on the left side of the phone via the Android Vibrator API, guiding the user to adjust their path to the right.
+* Method: After the Deep Learning model detects the overall staircase, OpenCV's edge detection (Canny) and Hough Line Transform will be applied within the detected bounding box. This will identify prominent horizontal lines representing individual step edges.
+
+* First Step Identification: The lowest, most prominent horizontal line that meets a specific slope criterion (to distinguish from floor lines) will be identified as the first step edge.
+
+* Benefit: This provides a highly robust and specific target for distance calculation and guidance.
+
+2. Distance to First Step:
+
+* Method: Precise Monocular Depth Estimation. Once the pixel coordinates of the first step edge are identified (specifically its vertical position in the image and its pixel height/width), the distance ($D$) is calculated using the pinhole camera model.$$D = \frac{(F \cdot H_{real\_step})}{H_{pixel\_step}}$$
+
+>* $F$: Camera Focal Length (from CameraCharacteristics).
+>* $H_{real\_step}$: Estimated real-world height of a single step (average, calibrated value).
+>* $H_{pixel\_step}$: Pixel height of the first step's bounding segment in the image.
+
+* Refinement: The calculated distance is further refined by triangulating with the known camera tilt angle (from IMU or calibrated) and the vertical position of the step edge in the image.
+
+3. Lateral Guidance (Centering on Stairs):
+
+* Method: Center Line Estimation and Deviation Measurement.
+>* Within the detected staircase bounding box, OpenCV will be used to identify the vertical vanishing point or to fit a robust central vertical line that represents the middle of the staircase
+>* The horizontal offset of this central line from the image's own center axis (representing the phone's pointing direction) will be calculated in pixels.
+>* Directional Guidance: A positive offset indicates the stairs are to the right, a negative offset to the left.
+
+* Implementation: The offset will directly drive the "Move Left/Right" audio cues and corresponding left/right-side haptic feedback.
+
+## Section 3.4 Accessible Output Generation
+
+The feedback module integrates these precise measurements:
+* Audio (TTS): Generates dynamic messages like "Stairs up, first step 2.8 meters ahead," and "Move slightly left."
+* Haptic: Triggers specific vibration patterns (e.g., strong pulse on the left side of the phone for "Move right") based on the deviation from the center.
+
